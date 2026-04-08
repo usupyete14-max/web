@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WorldInsight JARVIS OS</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+ font-family:'Plus Jakarta Sans',sans-serif;
+ background:radial-gradient(circle,#020617,#020617 60%);
+ overflow-x:hidden;
+ overflow-y:auto; /* FIX SCROLL */
+}
+
+#globe{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1}
+
+.glass{
+ backdrop-filter:blur(20px);
+ background:rgba(255,255,255,.05);
+ border:1px solid rgba(255,255,255,.1);
+ transition:.3s;
+}
+
+.glass:hover{transform:scale(1.02)}
+
+.cursor{
+ width:20px;height:20px;border-radius:50%;
+ background:#6366f1;position:fixed;pointer-events:none;z-index:9999
+}
+
+.fadeIn{animation:fadeIn .5s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+</style>
+</head>
+
+<body class="text-white">
+
+<div id="globe"></div>
+<div id="cursor" class="cursor"></div>
+
+<!-- NAV -->
+<div class="fixed w-full glass p-4 flex justify-between z-50">
+<button onclick="toggleSidebar()">☰</button>
+<h1 class="font-bold">WorldInsight JARVIS</h1>
+</div>
+
+<!-- SIDEBAR -->
+<div id="sidebar" class="fixed left-0 top-0 h-full w-72 glass p-6 transform -translate-x-full transition z-50 overflow-y-auto">
+<button onclick="nav('dashboard')">Dashboard</button>
+<button onclick="nav('compare')">Compare</button>
+<button onclick="nav('ranking')">Ranking</button>
+<input id="searchInput" onkeyup="filterCountries()" placeholder="Cari negara" class="w-full p-2 mt-3 bg-black/20 rounded"/>
+<ul id="countryList" class="mt-3"></ul>
+</div>
+
+<div class="pt-24 px-6 max-w-6xl mx-auto">
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="fadeIn">
+<h2 class="text-2xl mb-6">AI Global Intelligence</h2>
+
+<div class="grid md:grid-cols-2 gap-6">
+<canvas id="chart"></canvas>
+<div id="aiInsight" class="glass p-6 rounded-2xl"></div>
+</div>
+</section>
+
+<!-- COUNTRY DETAIL (UPGRADED) -->
+<section id="country" class="hidden"></section>
+
+<!-- COMPARE -->
+<section id="compare" class="hidden">
+<div class="glass p-6 rounded-2xl">
+<select id="c1"></select>
+<select id="c2"></select>
+<button onclick="compare()" class="bg-indigo-600 px-4 py-2 rounded">Bandingkan</button>
+<div id="compareResult" class="mt-4"></div>
+</div>
+</section>
+
+<!-- RANKING -->
+<section id="ranking" class="hidden">
+<div id="rankingList" class="grid md:grid-cols-2 gap-4"></div>
+</section>
+
+</div>
+
+<script>
+
+// CURSOR
+document.addEventListener('mousemove',e=>{
+ gsap.to('#cursor',{x:e.clientX,y:e.clientY,duration:.15});
+});
+
+// DATA LEBIH KOMPLEKS
+const db=[
+{name:"Indonesia",pop:"278 Juta",cpi:38,gov:"Presidential Republic",region:"Asia Tenggara",economy:"Emerging market besar",risk:"Korupsi sektor publik"},
+{name:"USA",pop:"331 Juta",cpi:69,gov:"Federal Republic",region:"Amerika",economy:"Ekonomi terbesar dunia",risk:"Lobby politik"},
+{name:"China",pop:"1.4 M",cpi:45,gov:"Single Party",region:"Asia",economy:"Manufaktur global",risk:"Kontrol pemerintah"},
+{name:"Japan",pop:"125 Juta",cpi:73,gov:"Monarki Konstitusional",region:"Asia",economy:"Teknologi tinggi",risk:"Stagnasi ekonomi"},
+{name:"Germany",pop:"83 Juta",cpi:78,gov:"Federal Republic",region:"Eropa",economy:"Industri kuat",risk:"Regulasi ketat"}
+];
+
+// NAV
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('-translate-x-full')}
+function nav(id){['dashboard','country','compare','ranking'].forEach(s=>document.getElementById(s).classList.add('hidden'));document.getElementById(id).classList.remove('hidden');toggleSidebar()}
+
+// LOAD
+function load(){
+const list=document.getElementById('countryList');
+const c1=document.getElementById('c1');
+const c2=document.getElementById('c2');
+list.innerHTML='';c1.innerHTML='';c2.innerHTML='';
+
+db.forEach(c=>{
+ list.innerHTML+=`<li onclick="showCountry('${c.name}')" class="cursor-pointer mb-1">${c.name}</li>`;
+ c1.innerHTML+=`<option>${c.name}</option>`;
+ c2.innerHTML+=`<option>${c.name}</option>`;
+});
+}
+
+function filterCountries(){
+const v=document.getElementById('searchInput').value.toLowerCase();
+const list=document.getElementById('countryList');
+list.innerHTML='';
+db.filter(c=>c.name.toLowerCase().includes(v)).forEach(c=>{
+ list.innerHTML+=`<li onclick="showCountry('${c.name}')">${c.name}</li>`;
+});
+}
+
+// DETAIL NEGARA (SUPER UPGRADE)
+function showCountry(name){
+const c=db.find(x=>x.name===name);
+document.getElementById('country').innerHTML=`
+<div class="glass p-6 rounded-3xl fadeIn">
+<h2 class="text-3xl mb-2">${c.name}</h2>
+<div class="grid md:grid-cols-2 gap-6">
+<div>
+<p><b>Populasi:</b> ${c.pop}</p>
+<p><b>Sistem:</b> ${c.gov}</p>
+<p><b>Region:</b> ${c.region}</p>
+</div>
+<div>
+<p><b>Ekonomi:</b> ${c.economy}</p>
+<p><b>Risiko:</b> ${c.risk}</p>
+<p><b>CPI:</b> ${c.cpi}</p>
+</div>
+</div>
+<div class="mt-4 glass p-4 rounded">
+<b>AI Insight:</b><br>${generateInsight(c)}
+</div>
+</div>`;
+nav('country');
+}
+
+function compare(){
+const c1=db.find(x=>x.name===document.getElementById('c1').value);
+const c2=db.find(x=>x.name===document.getElementById('c2').value);
+document.getElementById('compareResult').innerHTML=`
+<div class="grid grid-cols-2 gap-4">
+<div class="glass p-4">${c1.name}<br>CPI: ${c1.cpi}</div>
+<div class="glass p-4">${c2.name}<br>CPI: ${c2.cpi}</div>
+</div>`;
+}
+
+function ranking(){
+const sorted=[...db].sort((a,b)=>b.cpi-a.cpi);
+document.getElementById('rankingList').innerHTML=sorted.map(c=>`<div class="glass p-4">${c.name} - ${c.cpi}</div>`).join('');
+}
+
+function generateInsight(c){
+if(c.cpi>70)return "Negara dengan transparansi tinggi dan stabilitas kuat.";
+if(c.cpi>50)return "Negara stabil dengan beberapa risiko sistemik.";
+return "Negara dengan risiko korupsi tinggi dan tekanan reformasi.";
+}
+
+function renderAI(){
+const r=db[Math.floor(Math.random()*db.length)];
+document.getElementById('aiInsight').innerText=`AI Insight Global: ${r.name} → ${generateInsight(r)}`;
+}
+
+function chart(){
+new Chart(document.getElementById('chart'),{
+type:'radar',
+data:{labels:db.map(c=>c.name),datasets:[{data:db.map(c=>c.cpi)}]}
+});
+}
+
+// 3D GLOBE
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,0.1,1000);
+const renderer=new THREE.WebGLRenderer({alpha:true});
+renderer.setSize(window.innerWidth,window.innerHeight);
+document.getElementById('globe').appendChild(renderer.domElement);
+
+const globe=new THREE.Mesh(new THREE.SphereGeometry(5,64,64),new THREE.MeshBasicMaterial({wireframe:true,color:0x6366f1}));
+scene.add(globe);
+
+camera.position.z=10;
+
+function animate(){requestAnimationFrame(animate);globe.rotation.y+=0.002;renderer.render(scene,camera)}
+animate();
+
+// INIT
+load();chart();ranking();renderAI();
+
+</script>
+
+</body>
+</html>
